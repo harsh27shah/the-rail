@@ -146,7 +146,7 @@ const FOCUS_MAIN_PERSON_NOTE =
   `may still be barely visible at the very edge of the frame. Ignore that person ` +
   `completely — only catalogue the clothing of the main person filling most of the frame.`;
 
-function buildPrompt(mode: "detect-people" | "single-person"): string {
+export function buildPrompt(mode: "detect-people" | "single-person"): string {
   const peopleHandling = mode === "detect-people" ? PEOPLE_COUNT_NOTE : FOCUS_MAIN_PERSON_NOTE;
   const schema =
     mode === "detect-people"
@@ -159,7 +159,9 @@ function buildPrompt(mode: "detect-people" | "single-person"): string {
     `jeans), sometimes also a distinct third layer such as a jacket or cardigan. Identify ` +
     `every separately-catalogable main garment visible (tops, bottoms, outerwear, ` +
     `footwear) and catalogue each one individually and specifically — do not merge them ` +
-    `into a single entry. Skip accessories entirely — jewellery, watches, bags, belts — ` +
+    `into a single entry. Skip accessories entirely — jewellery, watches, bags, belts, ties, ` +
+    `scarves, gloves, glasses, and anything worn on the head such as hats, beanies and caps ` +
+    `(a hood attached to a hoodie or jacket is part of that garment, not a hat) — ` +
     `even if one is clearly the main subject of the photo; this app doesn't catalogue ` +
     `those for now. If genuinely only one distinct garment is visible, return an array ` +
     `containing just that one object. ${BRITISH_ENGLISH_NOTE} ${PALETTE_NOTE} ` +

@@ -11,6 +11,16 @@ Each line: what it is → why it's parked / what triggers doing it.
 
 ## Do soon (real user-facing breakage, waiting on a go-ahead)
 
+- [ ] **Keep copies of the site's fonts with the code** (2026-12-25). A live rebuild failed because
+  Vercel couldn't fetch Archivo from Google at build time; a redeploy of the same upload worked. The
+  live site kept the previous version meanwhile. Switching to local font files removes that
+  dependency and looks the same to users. → Do it with the next code upload.
+- [ ] **Check the numbered labels on the outfit contact sheets on the live site** (2026-12-25). Runtime
+  logs show "Fontconfig error: Cannot load default config file" on item pages while outfits are built,
+  so the server may have no fonts and the label numbers drawn on the pictures sent to the AI
+  (`src/lib/stylist.ts`) may come out blank. **Not confirmed.** If they are blank, outfits could be
+  picking the wrong pieces; fix by drawing labels without relying on server fonts.
+
 - [ ] **Tap logging, so a tester's session is visible** (added 2026-11-28, after the first outside tester).
   The app only records what the server does (AI calls, pieces made), not what a person taps or sees, so
   a 11-minute gap between her sign-in and her first photo could only be guessed at. Wanted: a simple
@@ -479,9 +489,19 @@ say so. Items you'd already struck through are listed as done.
   row's label; if the person has scrolled down past the picker they see a page that never finishes. Ideas:
   a highlighted "Tap which one is you" banner, or scrolling to the picker once the others are done.
   Added 2026-11-27, not built.
-- [ ] **Baseball cap catalogued as a Top** (once, on the rain-jacket photo). Accessories are meant to
-  be skipped. Not obviously caused by recent changes. → Watch for a repeat; tighten the
-  accessories rule if it does.
+- [x] ~~**Fix: hats (beanies, caps) get added to the Tops section. They shouldn't be added at all.**~~
+  **Fixed 2026-12-25** (PROJECT.md §5 item 40): hats, beanies, caps, scarves, gloves, glasses and ties
+  are now named in the skip list.
+- [ ] **A photo of only an accessory would still add an "Untitled piece"** (found 2026-12-25, not
+  tested). When a photo yields no garments, the tagger treats it as a failed read and, with at most
+  one person in it, hangs a blank piece to fill in (`lib/ingest.ts`, `analysePhoto`). So a photo of
+  just a beanie (or belt, or watch) could still land on the rail, filed by default. Outfit photos
+  with someone wearing a hat are unaffected. Fix: treat "nothing to catalogue" as its own answer and
+  say so on the photo's row.
+- [ ] **"At least half visible" rule: tested on the owner's photos, not shipped** (2026-12-25). On 34
+  photos it removed one extra thing (a navy top under an open jacket), so it is unproven: those
+  photos are mostly full-length and unobstructed. Needs about 6 to 10 harder photos (seated, behind
+  a table, partly out of frame) before deciding. `scripts/eval-junk-rules.ts` runs it.
 - [ ] **Shoe photos aren't consistent: some show both shoes, some only one.** Wanted: every
   footwear photo shows the pair, in one standard way, the same angle and arrangement every
   time, floating on the neutral background like the PRD's "Zara homepage" look. Likely route:

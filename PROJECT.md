@@ -1558,6 +1558,18 @@ Suggested build order:
       `BACKLOG.md`: log how long the picker takes (tap logging) and decide whether to accept HEIC directly (our server can't
       read HEIC today: tested, the image library opens AVIF only; one photo is 5.7 MB as JPEG and 2.7 MB as HEIC).
 
+40. 🟡 **Hats and other accessories are no longer catalogued** (2026-12-25, uploaded the same day). Beanies were being
+    added under Tops: the tagging instructions (`lib/anthropic.ts`) told the model to skip only jewellery, watches, bags
+    and belts. They now also name ties, scarves, gloves, glasses and anything worn on the head (with a line that a
+    hoodie's hood is part of the hoodie), and the Add page's tips say the same.
+    - **Checked.** Before and after on 35 photos, twice each (`scripts/eval-junk-rules.ts`, $2.79): the old
+      instructions added a beanie as a Top on both beanie photos every time; the new ones never did, and no other
+      clothing was lost with it. The exact shipped wording was then run on both beanie photos and four ordinary ones.
+      Scarves, gloves, glasses and ties are named but were not really exercised by the test photos.
+    - **Not shipped:** the stricter "at least half of a garment visible" rule tested in the same run. It changed almost
+      nothing on the owner's photos (one extra drop), so it is unproven. In `BACKLOG.md`.
+    - **Known gap:** a photo of only an accessory would probably still add a blank "Untitled piece" (in `BACKLOG.md`).
+
 **Do not** start with try-on or shopping integration. They're demo-shaped and will eat the
 whole timeline — confirmed P2, see §2.
 

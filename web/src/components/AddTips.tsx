@@ -34,8 +34,8 @@ export function AddTips({ pieceCount }: { pieceCount: number }) {
           flagged for you to check.
         </li>
         <li>
-          <b>Tops, bottoms, outerwear and shoes are catalogued.</b> Belts, watches, bags and jewellery are
-          skipped.
+          <b>Tops, bottoms, outerwear and shoes are catalogued.</b> Hats, scarves, gloves, glasses, ties,
+          belts, watches, bags and jewellery are skipped.
         </li>
         <li>
           <b>Keep this page open while it reads.</b> Each photo takes a few seconds.

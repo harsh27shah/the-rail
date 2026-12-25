@@ -30,8 +30,8 @@ export function AddTips({ pieceCount }: { pieceCount: number }) {
           tap which one is you.
         </li>
         <li>
-          <b>Good light and the whole piece in view help.</b> If part of a piece is hidden, it&rsquo;s
-          flagged for you to check.
+          <b>Good light and the whole piece in view help.</b> If part of a piece is hidden, it waits under
+          &ldquo;To check&rdquo; until you add it.
         </li>
         <li>
           <b>Tops, bottoms, outerwear and shoes are catalogued.</b> Hats, scarves, gloves, glasses, ties,

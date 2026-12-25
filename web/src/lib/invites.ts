@@ -77,8 +77,15 @@ export async function memberProgress(userIds: string[]): Promise<Map<string, Mem
   const out = new Map<string, MemberProgress>();
   await Promise.all(
     userIds.map(async (id) => {
+      // Pieces waiting under "To check" aren't on the rail, so they don't count. (The plain count is the
+      // fallback for before the `pending` column exists.)
+      const all = () => db().from("items").select("id", { count: "exact", head: true }).eq("user_id", id);
+      const onRail = async () => {
+        const r = await all().eq("pending", false);
+        return r.error ? all() : r;
+      };
       const [items, outfits] = await Promise.all([
-        db().from("items").select("id", { count: "exact", head: true }).eq("user_id", id),
+        onRail(),
         db().from("outfit_sets").select("hero_item_id", { count: "exact", head: true }).eq("user_id", id).eq("status", "ready"),
       ]);
       out.set(id, { pieces: items.count ?? 0, seenOutfits: (outfits.count ?? 0) > 0 });

@@ -6,8 +6,9 @@ import { DUPLICATE_SMALL_SIDE, findTwin, shortlist } from "@/lib/duplicates";
 import { detectPeople, extractGarmentImage, type PersonBox } from "@/lib/gemini";
 import { analysePhoto, BLANK_GARMENT, normalizeUpload, shrinkForAi } from "@/lib/ingest";
 import { UploadRejected, createUploadTarget, discardUpload, isOwnUploadPath, readUpload } from "@/lib/incoming";
-import { createItem, downloadImage, findDuplicateCandidates, flagDuplicate, getCleaningIds, replaceItemImage } from "@/lib/items";
+import { canHoldPieces, createItem, downloadImage, findDuplicateCandidates, flagDuplicate, getCleaningIds, releasePendingItem, replaceItemImage } from "@/lib/items";
 import { asCategory, asPattern, asSeasons } from "@/lib/tag-fields";
+import type { Category, Pattern } from "@/lib/types";
 import { trackUsageFor, withUsageUser } from "@/lib/usage";
 
 /**
@@ -21,7 +22,8 @@ import { trackUsageFor, withUsageUser } from "@/lib/usage";
  */
 
 export type AddPhotoResult =
-  | { kind: "added"; ids: string[]; names: string[] }
+  /** `held`: pieces from this photo waiting under "To check" (not in `ids`). */
+  | { kind: "added"; ids: string[]; names: string[]; held: number }
   | { kind: "error"; error: string }
   | { kind: "needs-selection"; people: PersonBox[] };
 
@@ -196,7 +198,11 @@ async function catalogueGarments(
 ): Promise<AddPhotoResult> {
   const ids: string[] = [];
   const names: string[] = [];
+  let held = 0;
+  // Pieces the tagger had to guess at (partly hidden) wait under "To check" instead of going on the rail.
+  const canHold = tagged.some((t) => t.occluded === true) && (await canHoldPieces());
   for (const t of tagged) {
+    const hold = canHold && t.occluded === true;
     const category = asCategory(t.category);
     const name = t.name || "Untitled piece";
     const color = t.color || "";
@@ -215,14 +221,58 @@ async function catalogueGarments(
         notes: t.notes || "",
         needsReview: t.occluded === true,
         reviewNote: t.occluded === true ? t.occludedNote || "some details were inferred" : null,
+        pending: hold,
       },
       photo
     );
+    if (hold) {
+      // No clean photo yet: for a hidden garment that picture is mostly invented, so it is only made
+      // if the person says they want the piece (addHeldPieceFor). It also costs nothing if discarded.
+      held++;
+      continue;
+    }
     ids.push(id);
     names.push(name);
 
-    const description = [color, name].filter(Boolean).join(" ") || "garment";
+    const piece = { name, category, color, palette: t.palette || [], pattern: asPattern(t.pattern), material: t.material || "", formality: t.formality || 3 };
+    after(() => withUsageUser(userId, () => finishPiece(userId, id, piece, base64, mimeType)));
+  }
+
+  return { kind: "added", ids, names, held };
+}
+
+/**
+ * The person added a piece from "To check": put it on the rail, then make its clean photo and check it for
+ * duplicates in the background, exactly as for any new piece.
+ */
+export async function addHeldPieceFor(userId: string, id: string): Promise<boolean> {
+  trackUsageFor(userId);
+  const piece = await releasePendingItem(userId, id);
+  if (!piece) return false;
+  const { originalImagePath } = piece;
+  if (originalImagePath) {
     after(() => withUsageUser(userId, async () => {
+      try {
+        const original = await shrinkForAi(await downloadImage(originalImagePath));
+        await finishPiece(userId, id, piece, original.base64, original.mimeType);
+      } catch (e) {
+        console.error("Couldn't finish a piece added from To check", id, e);
+      }
+    }));
+  }
+  return true;
+}
+
+/** The background work for one new piece: its clean photo, then the duplicate check. Never throws. */
+async function finishPiece(
+  userId: string,
+  id: string,
+  piece: { name: string; category: Category; color: string; palette: string[]; pattern: Pattern; material: string; formality: number },
+  base64: string,
+  mimeType: string
+): Promise<void> {
+      const { name, category, color, palette, pattern, material, formality } = piece;
+      const description = [color, name].filter(Boolean).join(" ") || "garment";
       // Extraction first — the duplicate check wants this item's isolated product photo
       // alongside its raw upload (see compareGarmentPhotos' comment for why it uses both).
       let extracted: { data: string; mimeType: string } | null = null;
@@ -243,10 +293,7 @@ async function catalogueGarments(
         // Rank every same-category piece by how alike it looks from its tags, look at the closest few
         // cheaply first and carefully only when unsure (lib/duplicates.ts explains why and shows the numbers).
         const pool = await findDuplicateCandidates(userId, category, id);
-        const near = shortlist(
-          { name, color, palette: t.palette || [], pattern: asPattern(t.pattern), material: t.material || "", formality: t.formality || 3 },
-          pool
-        );
+        const near = shortlist({ name, color, palette, pattern, material, formality }, pool);
         if (near.length === 0) return;
 
         type Photos = { original: { base64: string; mimeType: string }; extracted: { base64: string; mimeType: string } };
@@ -295,8 +342,4 @@ async function catalogueGarments(
       } catch (e) {
         console.error("Duplicate check failed for item", id, e);
       }
-    }));
-  }
-
-  return { kind: "added", ids, names };
 }

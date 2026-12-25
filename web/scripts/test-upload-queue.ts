@@ -132,6 +132,19 @@ async function main() {
   }
   check("a failed row with no note still reads sensibly", outcome([row(0, "failed")]).failures[0] === "photo0.jpg — failed");
 
+  // ── pieces held under "To check" ──
+  check("a new row holds nothing", newRow(0, "a.jpg").held === 0);
+  check("outcome adds up the held pieces across photos", outcome([row(0, "done", { held: 2 }), row(1, "cleaning", { held: 1, pieces: [{ id: "a", name: "Tee" }] })]).held === 3);
+  {
+    const one = { onboarding: false, ids: ["a"], failures: 0, skipped: 0 };
+    const withHeld = afterUploadDestination({ ...one, held: 1 });
+    const without = afterUploadDestination({ ...one, held: 0 });
+    check("one new piece plus something to check goes to the rail, where the To check list is", withHeld.kind === "go" && withHeld.href === "/");
+    check("one new piece and nothing held still opens that piece", without.kind === "go" && without.href === "/item/a");
+    const allHeld = afterUploadDestination({ onboarding: true, ids: [], failures: 0, skipped: 0, held: 2 });
+    check("everything held goes to the rail with no 'Hung' note", allHeld.kind === "go" && allHeld.href === "/");
+  }
+
   // ── labels ──
   check("the needs-you label tells the person what to do", stageLabel(row(0, "needs-you")) === "Needs you: tap which one is you");
   check("every stage has a label", (["waiting", "uploading", "reading", "needs-you", "cleaning", "done", "failed", "skipped"] as RowStage[]).every((s) => stageLabel(row(0, s)).length > 0));

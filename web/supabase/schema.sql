@@ -52,6 +52,8 @@ alter table items add column if not exists previous_state jsonb;
 alter table items add column if not exists needs_review boolean not null default false;
 alter table items add column if not exists review_note text;
 alter table items add column if not exists duplicate_of uuid references items(id) on delete set null;
+-- "To check": a piece the tagger was unsure about waits here until the person adds or discards it.
+alter table items add column if not exists pending boolean not null default false;
 alter table items add column if not exists duplicate_note text;
 alter table items add column if not exists duplicate_confidence real;
 

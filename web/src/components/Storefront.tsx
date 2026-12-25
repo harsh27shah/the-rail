@@ -20,8 +20,11 @@ export function Storefront({
   items,
   progress = null,
   hung = 0,
+  toCheck = 0,
 }: {
   items: Item[];
+  /** Pieces waiting under "To check" (not in `items`): shows the pill that leads to them. */
+  toCheck?: number;
   progress?: OnboardingProgress | null;
   /** Number of pieces just added while getting set up (from `?hung=N`), or 0: shows the one-line note. */
   hung?: number;
@@ -175,7 +178,19 @@ export function Storefront({
   // A brand-new person (nothing hung yet) gets the welcome and the 12-piece goal instead of an
   // empty browsing screen: category buttons showing "0", a search box with nothing to search and a
   // stats strip would all be noise until there is something to browse.
-  if (items.length === 0) return <Welcome />;
+  const checkPill = toCheck > 0 && (
+    <Link href="/check" className="chip chip-check">
+      To check · {toCheck}
+    </Link>
+  );
+  // Someone whose first photos were all held back still needs a way to them.
+  if (items.length === 0)
+    return (
+      <>
+        {checkPill && <div className="check-bar">{checkPill}</div>}
+        <Welcome />
+      </>
+    );
 
   return (
     <>
@@ -226,6 +241,7 @@ export function Storefront({
       {progress && <OnboardingPanel progress={progress} />}
 
       <div className="rail" ref={railRef}>
+        {checkPill}
         {duplicateCount > 0 && (
           <Link href="/duplicates" className="chip chip-dupes">
             Review duplicates · {duplicateCount}

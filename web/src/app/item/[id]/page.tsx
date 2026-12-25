@@ -85,12 +85,6 @@ export default async function ItemDetailPage({
           <div className="detail-sub">
             {item.category} · {item.color}
           </div>
-          {item.needsReview && (
-            <p className="review-note">
-              Part of this piece was hidden in the photo, so some details are a best guess
-              {item.reviewNote ? ` (${item.reviewNote})` : ""}. Worth a look — edit anything that&rsquo;s off.
-            </p>
-          )}
           {item.duplicateOfId && (
             <p className="review-note">
               This looks like it might be the same piece as something already on the rail.{" "}

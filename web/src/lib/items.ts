@@ -28,6 +28,8 @@ type Row = {
   duplicate_confidence: number | null;
   source: string | null;
   added: string;
+  /** Waiting under "To check": not on the rail until the person adds it. Absent until the column exists. */
+  pending?: boolean;
 };
 
 /** Snapshot of an item's full catalogued state taken right before a correction, so the
@@ -98,7 +100,97 @@ export async function getItems(userId: string): Promise<Item[]> {
 
   const { data, error } = await admin.from("items").select("*").eq("user_id", userId).order("added", { ascending: false });
   if (error) throw new Error(error.message);
-  return (data as Row[]).map(rowToItem);
+  // Filtered here rather than in the query, so this still works before the `pending` column exists.
+  return (data as Row[]).filter((r) => !r.pending).map(rowToItem);
+}
+
+// ── "To check": pieces the app was unsure about, held back until the person decides ─────────────────
+
+/**
+ * True once the `items.pending` column exists (supabase/schema.sql, run by hand). Until then nothing is
+ * held back and unsure pieces go straight on the rail, as before, so uploads never break.
+ */
+export async function canHoldPieces(): Promise<boolean> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return false;
+  const { error } = await admin.from("items").select("pending").limit(1);
+  return !error;
+}
+
+export async function getPendingItems(userId: string): Promise<Item[]> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return [];
+  const { data, error } = await admin.from("items").select("*").eq("user_id", userId).order("added", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data as Row[]).filter((r) => r.pending === true).map(rowToItem);
+}
+
+export interface ReleasedPiece {
+  name: string;
+  category: Category;
+  color: string;
+  palette: string[];
+  pattern: Pattern;
+  material: string;
+  formality: number;
+  originalImagePath: string | null;
+}
+
+/**
+ * The person said yes to a held piece: it goes on the rail. `added` is reset to now, so the rail treats it
+ * as new (the "Cleaning up" placeholder, lib/cleaning.ts) while its clean photo is made. Returns null if
+ * the piece isn't theirs or isn't waiting (for example, already added from another tab).
+ */
+export async function releasePendingItem(userId: string, id: string): Promise<ReleasedPiece | null> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return null;
+  const { data, error } = await admin
+    .from("items")
+    .update({ pending: false, needs_review: false, review_note: null, added: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("pending", true)
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const r = data as Row;
+  return {
+    name: r.name,
+    category: r.category as Category,
+    color: r.color,
+    palette: r.palette ?? [],
+    pattern: r.pattern as Pattern,
+    material: r.material,
+    formality: r.formality,
+    originalImagePath: r.original_image_path,
+  };
+}
+
+/** The person said no: the held piece is removed, and so are its photo files if nothing else uses them. */
+export async function discardPendingItem(userId: string, id: string): Promise<void> {
+  const admin = getSupabaseAdmin();
+  if (!admin) return;
+  const { data, error } = await admin
+    .from("items")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("pending", true)
+    .select("image_path, original_image_path")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return;
+
+  for (const path of new Set([data.image_path, data.original_image_path].filter(Boolean) as string[])) {
+    const { count, error: countError } = await admin
+      .from("items")
+      .select("id", { count: "exact", head: true })
+      .or(`image_path.eq.${path},original_image_path.eq.${path}`);
+    if (countError || (count ?? 1) > 0) continue; // unsure or still used: keep the file
+    const { error: removeError } = await admin.storage.from(BUCKET).remove([path]);
+    if (removeError) console.error("[check] couldn't remove a discarded photo:", removeError.message);
+  }
 }
 
 export async function getItem(userId: string, id: string): Promise<Item | null> {
@@ -107,7 +199,8 @@ export async function getItem(userId: string, id: string): Promise<Item | null> 
 
   const { data, error } = await admin.from("items").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? rowToItem(data as Row) : null;
+  // A piece still waiting under "To check" isn't on the rail yet, so it has no page of its own.
+  return data && !(data as Row).pending ? rowToItem(data as Row) : null;
 }
 
 /**
@@ -145,6 +238,8 @@ export interface ItemInput {
   /** Set at ingestion when the tagger had to infer hidden/occluded details. */
   needsReview?: boolean;
   reviewNote?: string | null;
+  /** Hold it under "To check" instead of putting it on the rail. Only set once `canHoldPieces()` is true. */
+  pending?: boolean;
 }
 
 /** Uploads a photo to storage and inserts a new item row. Returns the new item's id. */
@@ -182,6 +277,7 @@ export async function createItem(userId: string, input: ItemInput, photo?: File 
       needs_review: input.needsReview ?? false,
       review_note: input.reviewNote ?? null,
       source: input.source ?? null,
+      ...(input.pending ? { pending: true } : {}),
     })
     .select("id")
     .single();
@@ -428,7 +524,7 @@ export async function findDuplicateCandidates(
 
   const { data, error } = await admin
     .from("items")
-    .select("id, name, color, palette, pattern, material, formality, image_path, original_image_path")
+    .select("*")
     .eq("user_id", userId)
     .eq("category", category)
     .neq("id", excludeId)
@@ -436,20 +532,8 @@ export async function findDuplicateCandidates(
     .not("image_path", "is", null);
   if (error) throw new Error(error.message);
 
-  const rows = data as {
-    id: string;
-    name: string;
-    color: string;
-    palette: string[] | null;
-    pattern: string;
-    material: string;
-    formality: number;
-    image_path: string | null;
-    original_image_path: string | null;
-  }[];
-
-  return rows
-    .filter((row) => row.image_path && row.original_image_path && row.image_path !== row.original_image_path)
+  return (data as Row[])
+    .filter((row) => !row.pending && row.image_path && row.original_image_path && row.image_path !== row.original_image_path)
     .map((row) => ({
       id: row.id,
       name: row.name,

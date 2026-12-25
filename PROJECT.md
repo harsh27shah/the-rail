@@ -1570,6 +1570,24 @@ Suggested build order:
       nothing on the owner's photos (one extra drop), so it is unproven. In `BACKLOG.md`.
     - **Known gap:** a photo of only an accessory would probably still add a blank "Untitled piece" (in `BACKLOG.md`).
 
+41. 🟡 **"To check": partly hidden pieces wait for a yes before joining the rail — built and checked locally, uploaded
+    2026-12-25** (2026-12-25). The owner's idea, chosen over a stricter "never guess" tagging rule: keep reading photos as before, but
+    collect the lower-confidence pieces (the tagger's existing `occluded` flag) in one place to review.
+    - **What people see:** a "To check · N" pill on the rail (also above the welcome screen when the rail is empty) opens
+      `/check`: their own photo, the name, the category, why it was held, "Add to rail" and "Discard". The old "! Check"
+      badge and note are gone. **The clean photo is made only after "Add to rail"** (owner's call), so a discarded guess
+      costs nothing more.
+    - **How:** a `pending` column on `items` (`supabase/schema.sql`, **run by hand**, done). A held piece is left out of
+      the rail, outfits, duplicate checks and the Invite page's counts. Without the column, everything behaves as before.
+    - **Checked:** `scripts/test-to-check.ts` (15 checks, real database) and the other suites; on the iPhone simulator
+      with the test account, a real upload held one piece, "Add to rail" moved it over with the cleaning placeholder and
+      then a clean photo, and "Discard" removed a made-up held piece.
+    - **Found while testing, not fixed:** when very little of a piece is visible, the clean photo can be wrong. A jumper
+      seen only through an open jacket was drawn with the jacket's collar and zip. The drawing step is the same as before
+      (compare item 25); "Not quite right?" is the fallback.
+    - **Known limit:** the flag is not complete. On six hard test photos it caught every hidden top the owner didn't want
+      guessed, but it also held some pieces they did want.
+
 **Do not** start with try-on or shopping integration. They're demo-shaped and will eat the
 whole timeline — confirmed P2, see §2.
 

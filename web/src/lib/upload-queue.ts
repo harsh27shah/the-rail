@@ -27,6 +27,8 @@ export interface UploadRow {
   stage: RowStage;
   /** The pieces this photo became (known once it has been read). */
   pieces: { id: string; name: string }[];
+  /** How many pieces from this photo are waiting under "To check". */
+  held: number;
   /** Why it failed, or a short note on a photo that gave nothing. */
   note: string | null;
   /** How long upload + reading took, once read. Feeds the time estimate. */
@@ -34,7 +36,7 @@ export interface UploadRow {
 }
 
 export function newRow(key: number, name: string): UploadRow {
-  return { key, name, stage: "waiting", pieces: [], note: null, readMs: null };
+  return { key, name, stage: "waiting", pieces: [], held: 0, note: null, readMs: null };
 }
 
 /** Stages where the page still has work to do for this photo (or is waiting on the person). */
@@ -104,9 +106,10 @@ export function formatTimeLeft(seconds: number): string {
 }
 
 /** What the run produced, in the shape `afterUploadDestination` (lib/onboarding.ts) wants. */
-export function outcome(rows: UploadRow[]): { ids: string[]; failures: string[]; skipped: number } {
+export function outcome(rows: UploadRow[]): { ids: string[]; failures: string[]; skipped: number; held: number } {
   return {
     ids: rows.flatMap((r) => r.pieces.map((p) => p.id)),
+    held: rows.reduce((n, r) => n + r.held, 0),
     failures: rows.filter((r) => r.stage === "failed").map((r) => `${r.name} — ${r.note ?? "failed"}`),
     skipped: rows.filter((r) => r.stage === "skipped").length,
   };

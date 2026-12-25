@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth";
-import { getItems, isDatabaseConnected } from "@/lib/items";
+import { getItems, getPendingItems, isDatabaseConnected } from "@/lib/items";
 import { onboardingProgress, parseHung } from "@/lib/onboarding";
 import { userHasSeenOutfits } from "@/lib/outfit-store";
 import { Storefront } from "@/components/Storefront";
@@ -15,7 +15,7 @@ export default async function HomePage({
   searchParams: Promise<{ hung?: string | string[] }>;
 }) {
   const user = await requireUser();
-  const [items, seenOutfits, params] = await Promise.all([getItems(user.id), userHasSeenOutfits(user.id), searchParams]);
+  const [items, waiting, seenOutfits, params] = await Promise.all([getItems(user.id), getPendingItems(user.id), userHasSeenOutfits(user.id), searchParams]);
   const connected = isDatabaseConnected();
   // The first-run progress panel: null for an empty rail (the welcome covers it) and for anyone
   // who has already seen outfits.
@@ -36,7 +36,7 @@ export default async function HomePage({
           </span>
         </div>
       )}
-      <Storefront items={items} progress={progress} hung={hung} />
+      <Storefront items={items} progress={progress} hung={hung} toCheck={waiting.length} />
     </>
   );
 }

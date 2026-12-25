@@ -11,6 +11,13 @@ Each line: what it is → why it's parked / what triggers doing it.
 
 ## Do soon (real user-facing breakage, waiting on a go-ahead)
 
+- [ ] **Deleting a piece leaves its photos behind** (found 2026-12-25). `deleteItems` (`lib/items.ts`)
+  removes the database record only; the original photo (often a person) and the cleaned shot stay in the
+  public storage area, reachable by anyone with the address. This covers Select then Remove and the
+  duplicate review. Deleting an account would leave them too. Fix: remove the files when nothing else
+  uses them (the To check "Discard" already does), and clean up the files already orphaned. → Before
+  anyone beyond the owner relies on Delete.
+
 - [ ] **Keep copies of the site's fonts with the code** (2026-12-25). A live rebuild failed because
   Vercel couldn't fetch Archivo from Google at build time; a redeploy of the same upload worked. The
   live site kept the previous version meanwhile. Switching to local font files removes that
@@ -343,6 +350,11 @@ say so. Items you'd already struck through are listed as done.
   flag is to edit the item. Re-raised 2026-11-28: there's no easy "I confirm this is okay"
   action. **The tag itself isn't clear either:** people don't understand what "! Check" means
   or what to do about it.
+  **Addressed by "To check" (PROJECT.md item 41, uploaded 2026-12-25):** the tag is gone and held
+  pieces get "Add to rail" or "Discard". Tick this off once it is confirmed on the live site.
+- [ ] **Clean photo can be wrong for a mostly hidden piece** (found 2026-12-25). A jumper seen only through an open
+  jacket was drawn with the jacket's collar and zip. Idea, untested: tell the drawing step what is covering the piece
+  and not to copy it, or keep the person's own photo when too little is visible.
 - [ ] **Easier deleting.** Open: single items can only be removed through Select mode or the
   duplicates page. Needs a delete action on the item itself, without going through edit.
   Re-raised 2026-11-28: a Delete button on the item's detail page.
@@ -392,8 +404,10 @@ say so. Items you'd already struck through are listed as done.
   **Checked and walked through 2026-11-29; owner's call: skip for now, fix before releasing beyond the
   immediate friends.** Verified on the live storage: the bucket is public; a bare link to an original
   photo (a person wearing the piece) opened with no sign-in (5 MB, full size); a stranger with only the
-  public key cannot list the files; addresses are random 40-character names; deleting a piece deletes its
-  files so its address stops working. The sensitive files are the **originals** (faces, bedrooms, other
+  public key cannot list the files; addresses are random 40-character names. **Correction 2026-12-25:**
+  this note first said deleting a piece also deletes its files. That was wrong and had not been checked:
+  deleting removes only the database record, so the photos stay at their addresses (see "Deleting a
+  piece leaves its photos behind" below). The sensitive files are the **originals** (faces, bedrooms, other
   people); the cleaned catalogue shots are low risk. Originals are shown in only one place (the "Not
   quite right?" dialog), plus on the rail when a piece's cleaning failed and it falls back to its original.
   **Options:** (1) keep public and say so plainly in the privacy text (almost no effort, gap stays open);

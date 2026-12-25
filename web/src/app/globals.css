@@ -219,6 +219,67 @@ a {
 .chip-dupes::before {
   content: "≈ ";
 }
+/* "To check": pieces held back until the person adds them (app/check, components/CheckList.tsx). */
+.chip-check {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.check-bar {
+  padding: 12px 24px 0;
+}
+.check-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.check-card {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.check-photo {
+  width: 120px;
+  height: 160px;
+  object-fit: cover;
+  object-position: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.check-name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.check-meta {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.check-why {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+.check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.check-actions .btn {
+  min-height: 44px;
+}
+/* .btn.small greys its text, which is unreadable on the filled button. */
+.check-actions .btn.small:not(.ghost) {
+  color: var(--ground);
+  border-color: var(--ink);
+}
 /* Coverage nudge — a category that's short of its build-an-outfit minimum (lib/coverage.ts),
    e.g. only 1 or 2 bottoms uploaded so far. `.chip-alert` is the tappable hit area (bigger
    than the dot itself — a native `title` tooltip was too imprecise to hit and too slow to

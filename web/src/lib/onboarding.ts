@@ -91,10 +91,11 @@ export type Destination = { kind: "stay" } | { kind: "go"; href: string };
  * new piece opens its page, anything else goes to the rail. If any photo failed or was skipped they
  * stay on the Add page so they can see which, as before.
  */
-export function afterUploadDestination(o: { onboarding: boolean; ids: string[]; failures: number; skipped: number }): Destination {
+export function afterUploadDestination(o: { onboarding: boolean; ids: string[]; failures: number; skipped: number; held?: number }): Destination {
   if (o.failures > 0 || o.skipped > 0) return { kind: "stay" };
   if (o.onboarding && o.ids.length > 0) return { kind: "go", href: `/?hung=${o.ids.length}` };
-  if (o.ids.length === 1) return { kind: "go", href: `/item/${o.ids[0]}` };
+  // With something waiting under "To check", go to the rail, where that list is, even after a single piece.
+  if (o.ids.length === 1 && !o.held) return { kind: "go", href: `/item/${o.ids[0]}` };
   return { kind: "go", href: "/" };
 }
 

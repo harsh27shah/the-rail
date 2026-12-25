@@ -99,7 +99,7 @@ export function AddPhotosForm({
   const running = rows.length > 0 && !settled;
   const result = settled ? outcome(rows) : null;
   const dest = result
-    ? afterUploadDestination({ onboarding, ids: result.ids, failures: result.failures.length, skipped: result.skipped })
+    ? afterUploadDestination({ onboarding, ids: result.ids, failures: result.failures.length, skipped: result.skipped, held: result.held })
     : null;
   const goHref = dest?.kind === "go" ? dest.href : null;
 
@@ -185,8 +185,9 @@ export function AddPhotosForm({
       const pieces = res.ids.map((id, i) => ({ id, name: res.names[i] || "Untitled piece" }));
       patch(key, {
         pieces,
+        held: res.held,
         stage: pieces.length > 0 ? "cleaning" : "done",
-        note: pieces.length > 0 ? null : "No clothing found in this photo",
+        note: pieces.length > 0 || res.held > 0 ? null : "No clothing found in this photo",
         readMs: timed ? Date.now() - startedAt.current[key] : null,
       });
     } else if (res.kind === "needs-selection") {
@@ -376,6 +377,7 @@ export function AddPhotosForm({
                   {r.stage === "failed" && r.note && <div className="upload-note bad">{r.note}</div>}
                   {r.stage === "done" && r.pieces.length === 0 && r.note && <div className="upload-note">{r.note}</div>}
                   {r.pieces.length > 0 && <div className="upload-pieces">{r.pieces.map((p) => p.name).join(", ")}</div>}
+                  {r.held > 0 && <div className="upload-note">{r.held === 1 ? "1 piece" : `${r.held} pieces`} to check</div>}
                   <div className="upload-steps" aria-hidden="true">
                     {stepStates(r.stage).map((s, i) => (
                       <span key={i} className={`upload-step ${s}`} />

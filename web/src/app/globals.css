@@ -1974,3 +1974,8 @@ a.outfit-tile:focus-visible .frame {
     }
   }
 }
+
+/* Add page: the line shown once photos are chosen but not yet sent (components/AddPhotosForm.tsx). */
+.add-selected {
+  color: var(--ink);
+}

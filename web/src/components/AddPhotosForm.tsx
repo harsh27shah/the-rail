@@ -87,6 +87,7 @@ export function AddPhotosForm({
   const allThumbs = useRef<string[]>([]);
   const navigated = useRef(false);
   const queueRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
   // Free the thumbnails' memory when the page goes away.
   useEffect(() => {
@@ -101,6 +102,23 @@ export function AddPhotosForm({
     ? afterUploadDestination({ onboarding, ids: result.ids, failures: result.failures.length, skipped: result.skipped })
     : null;
   const goHref = dest?.kind === "go" ? dest.href : null;
+
+  // Photos have just been chosen but not sent. The picker's tick only means "I've chosen these"; the black
+  // "Read & hang" button is what actually starts the run, and for a first-time person (tips open, goal text
+  // above them) it sits below the fold, behind Safari's bottom bar. A real first tester tapped the tick, saw
+  // almost nothing change, and went back to the picker again and again. So: fold the tips away and scroll the
+  // button into view. (The tips' open state lives in the server-rendered AddTips, hence the DOM call; a person
+  // can still reopen them with one tap.)
+  const picked = files.length > 0 && !running;
+  useEffect(() => {
+    if (!picked) return;
+    document.querySelector<HTMLDetailsElement>("details.add-tips")?.removeAttribute("open");
+    const frame = requestAnimationFrame(() => {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      actionsRef.current?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [picked, files.length]);
 
   // When a run starts, bring the list into view: on a phone the tips and file picker above it fill the screen.
   const started = rows.length > 0;
@@ -251,6 +269,7 @@ export function AddPhotosForm({
     );
   }
 
+  const submitLabel = files.length > 1 ? `Read & hang ${files.length} photos` : "Read & hang on the rail";
   const pickRow = rows.find((r) => r.stage === "needs-you");
   const pickPeople = pickRow ? people[pickRow.key] : undefined;
   const secondsLeft = running ? estimateSecondsLeft(rows) : null;
@@ -274,11 +293,20 @@ export function AddPhotosForm({
             resetRun();
           }}
         />
+        {files.length === 0 && (
+          <p className="hint" style={{ margin: "8px 0 0" }}>
+            Large photos can take a few seconds to come through after you pick them, especially on mobile data.
+            Wi-Fi is quicker.
+          </p>
+        )}
       </div>
 
       {!running && files.length > 0 && (
-        <p className="hint" style={{ margin: "8px 0 0" }}>
-          {files.length} photo{files.length === 1 ? "" : "s"} selected.
+        <p className="hint add-selected" role="status" style={{ margin: "8px 0 0" }}>
+          <b>
+            {files.length} photo{files.length === 1 ? "" : "s"} selected.
+          </b>{" "}
+          Tap &ldquo;{submitLabel}&rdquo; below to start.
         </p>
       )}
 
@@ -391,9 +419,9 @@ export function AddPhotosForm({
       )}
 
       {!running && (
-        <div className="actions">
+        <div className="actions" ref={actionsRef}>
           <button type="submit" className="btn" disabled={files.length === 0}>
-            {files.length > 1 ? `Read & hang ${files.length} photos` : "Read & hang on the rail"}
+            {submitLabel}
           </button>
         </div>
       )}

@@ -11,11 +11,27 @@ Each line: what it is → why it's parked / what triggers doing it.
 
 ## Do soon (real user-facing breakage, waiting on a go-ahead)
 
+- [ ] **Tap logging, so a tester's session is visible** (added 2026-11-28, after the first outside tester).
+  The app only records what the server does (AI calls, pieces made), not what a person taps or sees, so
+  a 11-minute gap between her sign-in and her first photo could only be guessed at. Wanted: a simple
+  event log of page views and button taps, **named events only, never photos or piece content** (for
+  example: add page opened, files chosen with the count, "Read & hang" tapped, "which one is you?"
+  shown and answered, rail opened, Select mode entered, delete confirmed with the count, piece
+  opened, outfits requested and shown, "Not quite right?" opened, "! Check" and duplicate pages
+  opened, errors). Stored per person with a time, and shown as a timeline per friend on the owner's
+  Invite page. Also useful: device and browser, and how long the Add page was open before the first
+  photo was sent. **Before using it on anyone:** tell friends their taps are logged, and put it in
+  the landing page's privacy section before strangers join (PROJECT.md §5 item 31). Pairs well with a
+  screen recording or a few spoken questions, which give the reasons the log can't.
+
 - [ ] **First-run onboarding: all four steps are built (PROJECT.md §5 item 32); steps 3 and 4 are built
   locally and awaiting an upload.** Goal is 12 pieces (5 tops, 5 bottoms, 2 outerwear), shoes a bonus;
   "ready" is at 5 tops + 5 bottoms (10), decided 2026-11-27. What's left:
   - The item page's own outfits text says "It takes a few seconds", but the first outfits can take up to
     about half a minute; reword it to match.
+  - **Reframe the "12 pieces" goal** (owner, 2026-11-29). "Hang your first 12 pieces" reads like the
+    target, but it's only the minimum. Say instead: add your whole wardrobe, or at least a good part of
+    it; outfits unlock at 10. Don't make people fixate on a number.
   - Parked, not part of onboarding: a "what's your style?" quiz (fits the "find your style" headline,
     but it's a separate feature).
 - [x] ~~**Duplicate checking is the biggest AI cost per piece: look at trimming it**~~ **Built and checked locally
@@ -188,6 +204,9 @@ on that item's page. It replaces today's single-item "styles well with" suggesti
 **Deliberately later**
 - [ ] Seasonality / weather in outfit choice (outerwear in summer is currently possible).
 - [ ] "Interested / not interested" on outfits, to see more and to personalise.
+  **Ask why** (owner, 2026-12-01): on "not interested", open a short sheet asking what they dislike
+  about the look, free text, to train their stylist. Reference: Alta's "What can we do better?" sheet
+  ("Be as specific as possible"). Could also offer quick reason pills.
 - [ ] Create an outfit by describing the vibe. Entry point idea: the home page search bar, which
   needs improving anyway, could grow into "describe the vibe you're going for".
 - [ ] Measuring "suggestions actually worn" (the north star) and wear logging. Not now, but every
@@ -308,13 +327,21 @@ say so. Items you'd already struck through are listed as done.
   on 2026-11-16 (§5 item 25): a layer showing only a sliver, like the collar of a tee under a
   fleece, is now *not* catalogued. Splitting out under-layers is the same judgement from the
   other side, so decide the threshold for "enough of it is visible" once for both.
+  **Owner's view (2026-11-28): today's bar is too liberal.** At least half of a garment should be
+  visible before it's catalogued, and hidden sleeves should count against it.
 - [ ] **"Looks good" button for items with a "! Check" tag.** Open; today the only way to clear the
-  flag is to edit the item.
+  flag is to edit the item. Re-raised 2026-11-28: there's no easy "I confirm this is okay"
+  action. **The tag itself isn't clear either:** people don't understand what "! Check" means
+  or what to do about it.
 - [ ] **Easier deleting.** Open: single items can only be removed through Select mode or the
   duplicates page. Needs a delete action on the item itself, without going through edit.
+  Re-raised 2026-11-28: a Delete button on the item's detail page.
 - [ ] **Let starred items go to the front of the list.** Open; there's no starring yet.
 - **Duplicates:**
   - [x] Option to mark an item as a duplicate — done (§5 item 19).
+  - [ ] **Clearer side-by-side duplicate review.** Pairs often have identical names, so people
+    can't tell which one they're keeping or removing, and it's unclear whether a button removes
+    or keeps the one it sits under. Needs a clearer comparison that makes the outcome obvious.
   - [ ] Review a duplicate straight from the prompt. Partly there: the badge and a "Review
     duplicates" pill lead to the review page, but I couldn't see your screenshot, so check
     that's the prompt you meant.
@@ -352,6 +379,21 @@ say so. Items you'd already struck through are listed as done.
   deliberately does not claim private storage. Decide before strangers join: make the bucket private
   and serve photos through short-lived links, or accept and state it. The landing page's privacy
   wording (`components/Landing.tsx`) must match whatever is decided.
+  **Checked and walked through 2026-11-29; owner's call: skip for now, fix before releasing beyond the
+  immediate friends.** Verified on the live storage: the bucket is public; a bare link to an original
+  photo (a person wearing the piece) opened with no sign-in (5 MB, full size); a stranger with only the
+  public key cannot list the files; addresses are random 40-character names; deleting a piece deletes its
+  files so its address stops working. The sensitive files are the **originals** (faces, bedrooms, other
+  people); the cleaned catalogue shots are low risk. Originals are shown in only one place (the "Not
+  quite right?" dialog), plus on the rail when a piece's cleaning failed and it falls back to its original.
+  **Options:** (1) keep public and say so plainly in the privacy text (almost no effort, gap stays open);
+  (2) **recommended:** originals into a private area, shown through short-lived links only where needed,
+  cleaned shots stay public (about a day; existing files must be copied across and checked before old ones
+  are deleted, and the owner asked before any deletion; every place showing an original is rewired);
+  (3) everything private through sign-in-checked links (largest; touches every page, hurts image caching).
+  Option 2 leaves one small leak: the cleaning step occasionally leaves the person visible in the "clean"
+  shot. Whatever is chosen, tell people that **the owner can technically see what is stored**, and update
+  the landing page's privacy wording to match.
 - [ ] **Custom email sender (SMTP).** Removes the "few sign-in emails an hour" ceiling and lets us
   go back to typed 6-digit codes, which fixes the "link must open in the same browser" problem
   (worst on the iOS home-screen app).
@@ -403,10 +445,23 @@ say so. Items you'd already struck through are listed as done.
   the multi-person flow, if tagging fails, a blank "Untitled piece" is created and extraction
   is told only that — it could pick the wrong garment inside the crop. Rare (tagging retries
   once). → Same fix shape as the first step (error instead of guessing) if it shows up.
-- [ ] **Test a real HEIC file.** Uploads are now read by their bytes, and non-JPEG formats are
-  converted — but whether the server's image library can decode genuine HEIC from an iPhone
-  is untested (the fallback is a clear error, not a crash). Safari usually converts to JPEG
-  first, so this may never matter.
+- [ ] **Test a real HEIC file.** *Answered 2026-11-29: the server's image library can NOT decode HEIC*
+  (it opens AVIF only; a real HEIC fails with decoder errors). It hasn't mattered so far because
+  Safari converts to JPEG before handing photos over. See the decision just below.
+- [ ] **DECISION TO MAKE: accept iPhone HEIC photos directly?** (added 2026-11-29.) Background: a friend's
+  photo picker seemed dead after she ticked 15 large photos, until she switched from mobile data to Wi-Fi
+  (probable cause: iOS fetching and converting big photos with no progress shown; not proven, and the
+  fixes for it are separate, see below). Today Safari converts each HEIC to a JPEG before our page sees it,
+  which costs conversion time and about doubles the size (one of the owner's photos: 5.7 MB as JPEG,
+  2.7 MB as HEIC). Telling Safari we accept HEIC (one setting on the file box) would skip that and halve
+  the upload. **It needs:** a server-side HEIC-to-JPEG step (our image library can't read HEIC, so an
+  added HEIC decoder library, checked on the live host which differs from a laptop); a call on what to
+  store (a full-quality JPEG converted from it, since desktop Chrome can't show HEIC); checks for colour
+  and orientation (wide-colour iPhone photos can come out flat); and **real iPhone camera files to test
+  with**, not ones made from JPEGs. **It would not fix** the iCloud download itself. **Owner's view
+  (2026-11-29): decide later.** Suggested order: first the cheap fixes (let people pick in small batches
+  that add up, a short note that big photos take a moment and Wi-Fi helps, the hidden "Read & hang"
+  button) and log how long the picker takes (tap logging), then decide on HEIC with that data.
 - [ ] **No resume: closing the tab or switching apps mid-batch drops the rest.** Photos now go three at a
   time (PROJECT.md §5 item 35), but the browser still drives the run, so an iPhone pausing a background tab
   stalls it. → Phase 2: upload everything quickly, then read and clean in the background on the server and

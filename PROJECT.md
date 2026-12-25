@@ -1529,6 +1529,35 @@ Suggested build order:
       only in the saved experiment and the fake-AI tests. `scripts/backfill-duplicates.mjs` still uses the old method.
       Pieces from the same bulk upload that haven't finished cleaning are still skipped as candidates (BACKLOG.md).
 
+39. 🟡 **First-run fix on the Add page: the send button is no longer hidden, and a note about big photos — built and
+    checked locally, uploaded 2026-12-25** (2026-12-02). Found from the first outside tester (an invited friend, 2026-11-28/29).
+    Her session, reconstructed from the server's records (AI calls, pieces made): the account was created at +0 minutes,
+    she signed in at +5, and her first photo was read at +16, so about 11 minutes went between sign-in and first photo.
+    Nothing from that gap reached the app (no pieces, no uploaded files).
+    - **Two separate problems, found in this order.** (1) The owner watched her select 15 photos in the iPhone picker,
+      tap the blue tick, and see nothing change; it took three tries and a switch from mobile data to Wi-Fi. That is
+      the picker itself, before my page is involved: my page only hears about the photos after iOS closes the picker and
+      hands them over, so nothing in the app can cause that stall. **Most likely cause (not proven):** iOS fetching
+      full-size originals from iCloud and converting HEIC to JPEG with no progress shown, slowed by mobile data (her
+      photos were about 6 MB each). The simulator can't reproduce it (the photos are on the Mac); picking 9 iPhone-format
+      photos worked first time there. (2) Separately, and real: the tick only means "I've chosen these"; a second black
+      "Read & hang" button starts the upload, and for a first-time person (tips panel open, with the 12-piece goal text
+      above it) that button sits below the fold behind Safari's bottom bar. The page looks almost unchanged after the tick.
+      (The owner also hit this in the simulator's first-run layout; I had folded the tips by hand to get past it.)
+    - **Fix (owner chose these two only).** After photos are chosen: the tips fold away, the page scrolls the button into
+      view (`AddPhotosForm.tsx`, an effect on the chosen files; instant for people who prefer reduced motion), and the
+      line under the file box reads "4 photos selected. Tap “Read & hang 4 photos” below to start." A short note under
+      "Choose Files" (shown until photos are chosen): "Large photos can take a few seconds to come through after you
+      pick them, especially on mobile data. Wi-Fi is quicker." No logic changed, so no new unit tests.
+    - **Declined by the owner:** picking in small batches that add up (a visible list with "Add more"). Not built.
+    - **Checked** in the iPhone simulator as a brand-new account (0 pieces, so the tips open as for a real first-timer):
+      before picking, the button was dimmed and behind the toolbar; after picking 4 photos and ticking, the tips were
+      folded and the button fully visible with the new line above it. Nothing was submitted (that spends AI credits).
+      **Not checked:** on a real iPhone, and the stall itself (it can't be reproduced here).
+    - **Not fixed, still open:** the stall itself is Apple's picker and can only be reduced, not removed. Ideas in
+      `BACKLOG.md`: log how long the picker takes (tap logging) and decide whether to accept HEIC directly (our server can't
+      read HEIC today: tested, the image library opens AVIF only; one photo is 5.7 MB as JPEG and 2.7 MB as HEIC).
+
 **Do not** start with try-on or shopping integration. They're demo-shaped and will eat the
 whole timeline — confirmed P2, see §2.
 
